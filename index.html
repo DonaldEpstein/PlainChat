@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My AI Chat</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  #log p { white-space: pre-wrap; }
+  form { display: flex; gap: .5rem; }
+  input { flex: 1; padding: .6rem; }
+</style>
+</head>
+<body>
+<h1>My AI Chat</h1>
+<div id="log" aria-live="polite"></div>
+<form id="form">
+  <input id="text" placeholder="Ask something…" autocomplete="off" required>
+  <button>Send</button>
+</form>
+<script>
+const form = document.getElementById("form");
+const text = document.getElementById("text");
+const log = document.getElementById("log");
+const button = form.querySelector("button");
+const messages = [];
+
+function show(who, content) {
+  const p = document.createElement("p");
+  p.textContent = `${who}: ${content}`;
+  log.append(p);
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const content = text.value.trim();
+  if (!content) return;
+  messages.push({ role: "user", content });
+  show("You", content);
+  text.value = "";
+  button.disabled = true;
+  try {
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    messages.push({ role: "assistant", content: data.reply });
+    show("AI", data.reply);
+  } catch {
+    messages.pop();
+    text.value = content;
+    show("Error", "Something went wrong. Try again.");
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
